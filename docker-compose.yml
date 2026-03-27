@@ -1,0 +1,61 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: fintech
+      POSTGRES_PASSWORD: fintech
+      POSTGRES_DB: edfintech
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
+
+  backend:
+    build: ./backend
+    environment:
+      DB_USER: fintech
+      DB_HOST: db
+      DB_NAME: edfintech
+      DB_PASSWORD: fintech
+      DB_PORT: 5432
+      PORT: 3000
+      FRONTEND_ORIGIN: http://localhost:5173
+    ports:
+      - "3000:3000"
+    depends_on:
+      - db
+
+  frontend:
+    build: ./frontend
+    environment:
+      VITE_API_BASE_URL: http://localhost:3000
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+
+  metrics-api:
+    build: ./analytics-dashboard/backend
+    environment:
+      DB_USER: fintech
+      DB_HOST: db
+      DB_NAME: edfintech
+      DB_PASSWORD: fintech
+      DB_PORT: 5432
+      PORT: 4000
+      DASHBOARD_ORIGIN: http://localhost:5174
+    ports:
+      - "4000:4000"
+    depends_on:
+      - db
+
+  investor-dashboard:
+    build: ./analytics-dashboard/frontend
+    environment:
+      VITE_METRICS_API_BASE_URL: http://localhost:4000
+    ports:
+      - "5174:5174"
+    depends_on:
+      - metrics-api
